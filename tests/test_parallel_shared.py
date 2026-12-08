@@ -57,9 +57,9 @@ class ParallelSharedTests(unittest.TestCase):
         self.assertEqual(api.PROVIDER_LABELS["parallel"], "Parallel")
         self.assertEqual(
             list(api.ACTIVE_FETCHERS),
-            ["anthropic", "antigravity", "deepseek", "openrouter", "parallel", "firecrawl"],
+            ["anthropic", "deepseek", "openrouter", "parallel", "firecrawl"],
         )
-        for disabled in ("commandcode", "opencode-go", "openai-codex"):
+        for disabled in ("commandcode", "opencode-go", "openai-codex", "antigravity"):
             self.assertIn(disabled, api.FETCHERS)
             self.assertNotIn(disabled, api.ACTIVE_FETCHERS)
             self.assertIn(disabled, api.PROVIDER_LABELS)
