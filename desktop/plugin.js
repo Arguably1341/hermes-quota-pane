@@ -23,10 +23,19 @@ function resetLabel(value) {
   return `reset em ${Math.floor(hours / 24)}d ${hours % 24}h`
 }
 
-function meterClass(remaining) {
-  if (remaining <= 10) return 'bg-destructive'
-  if (remaining <= 25) return 'bg-amber-500'
-  return 'bg-primary'
+// Cores e superfícies vão em style inline, não em classes Tailwind: o Desktop só
+// compila as classes que o próprio app usa, e a 1.0.0 deixou de emitir
+// `bg-amber-500` e trocou os tokens `--ui-control-bg`/`--ui-surface-raised` — o
+// preenchimento âmbar e o trilho ficavam transparentes. Cada var tem fallback.
+const TRACK_BG = 'color-mix(in srgb, currentColor 14%, transparent)'
+const CARD_BG = 'var(--ui-widget-surface-background, transparent)'
+const PANE_BG = 'var(--ui-surface-background, transparent)'
+const DANGER = 'var(--ui-danger, #f87171)'
+
+function meterColor(remaining) {
+  if (remaining <= 10) return 'var(--dt-destructive, #cf2d56)'
+  if (remaining <= 25) return 'var(--ui-status-warning, #f59e0b)'
+  return 'var(--dt-primary, var(--ui-accent, currentColor))'
 }
 
 function money(value) {
@@ -98,10 +107,11 @@ function WindowRow({ window }) {
         ]
       }),
       jsx('div', {
-        className: 'h-1.5 overflow-hidden rounded-full bg-(--ui-control-bg)',
+        className: 'h-1.5 overflow-hidden rounded-full',
+        style: { backgroundColor: TRACK_BG },
         children: jsx('div', {
-          className: `h-full rounded-full transition-[width] ${meterClass(remaining ?? 100)}`,
-          style: { width: `${Math.max(0, Math.min(100, remaining ?? 0))}%` }
+          className: 'h-full rounded-full transition-[width]',
+          style: { width: `${Math.max(0, Math.min(100, remaining ?? 0))}%`, backgroundColor: meterColor(remaining ?? 100) }
         })
       }),
       window.detail ? jsx('div', { className: 'text-[0.6875rem] text-(--ui-text-tertiary)', children: window.detail }) : null
@@ -123,10 +133,11 @@ function BalanceRow({ balance, ceiling }) {
         ]
       }),
       remaining === null ? null : jsx('div', {
-        className: 'h-1.5 overflow-hidden rounded-full bg-(--ui-control-bg)',
+        className: 'h-1.5 overflow-hidden rounded-full',
+        style: { backgroundColor: TRACK_BG },
         children: jsx('div', {
-          className: `h-full rounded-full transition-[width] ${meterClass(remaining)}`,
-          style: { width: `${remaining}%` }
+          className: 'h-full rounded-full transition-[width]',
+          style: { width: `${remaining}%`, backgroundColor: meterColor(remaining) }
         })
       })
     ]
@@ -152,7 +163,8 @@ function ProviderCard({ provider }) {
     setCollapsed(next.has(provider.provider))
   }
   return jsxs('section', {
-    className: 'grid gap-3 rounded-xl border border-(--ui-border) bg-(--ui-surface-raised) p-3',
+    className: 'grid gap-3 rounded-xl border border-(--ui-border) p-3',
+    style: { backgroundColor: CARD_BG },
     children: [
       jsxs('button', {
         type: 'button',
@@ -164,7 +176,7 @@ function ProviderCard({ provider }) {
           jsx(DisclosureCaret, { open, className: hasData ? 'text-(--ui-text-tertiary)' : 'invisible' }),
           jsx(StatusDot, { tone: hasData ? 'good' : provider.refreshing ? 'warn' : 'bad' }),
           jsx('span', { className: 'truncate text-sm font-medium text-foreground', children: provider.label }),
-          provider.plan ? jsx('span', { className: 'rounded-full bg-(--ui-control-bg) px-2 py-0.5 text-[0.65rem] text-(--ui-text-secondary)', children: provider.plan }) : null,
+          provider.plan ? jsx('span', { className: 'rounded-full px-2 py-0.5 text-[0.65rem] text-(--ui-text-secondary)', style: { backgroundColor: TRACK_BG }, children: provider.plan }) : null,
           summary && !open ? jsx('span', { className: 'ml-auto shrink-0 tabular-nums text-xs text-(--ui-text-secondary)', children: summary }) : null,
           provider.refreshing ? jsx(GlyphSpinner, { className: `${summary && !open ? '' : 'ml-auto '}size-3 shrink-0 text-(--ui-text-tertiary)` }) : null
         ]
@@ -205,7 +217,8 @@ function QuotaPane() {
   }
 
   return jsxs('div', {
-    className: 'flex h-full min-h-0 flex-col bg-(--ui-surface)',
+    className: 'flex h-full min-h-0 flex-col',
+    style: { backgroundColor: PANE_BG },
     children: [
       jsxs('header', {
         className: 'flex items-center gap-2 border-b border-(--ui-border) px-3 py-2.5',
@@ -222,7 +235,7 @@ function QuotaPane() {
           children: query.isLoading
             ? jsx('div', { className: 'flex items-center gap-2 py-6 text-sm text-(--ui-text-tertiary)', children: [jsx(GlyphSpinner, { className: 'size-4' }), 'Coletando cotas…'] })
             : query.isError
-              ? jsx('div', { className: 'rounded-xl border border-(--ui-danger)/40 p-3 text-sm text-(--ui-danger)', children: `Backend indisponível: ${query.error?.message || 'erro desconhecido'}` })
+              ? jsx('div', { className: 'rounded-xl border p-3 text-sm', style: { color: DANGER, borderColor: `color-mix(in srgb, ${DANGER} 40%, transparent)` }, children: `Backend indisponível: ${query.error?.message || 'erro desconhecido'}` })
               : (query.data?.providers || []).map(provider => jsx(ProviderCard, { provider }, provider.provider))
         })
       })
